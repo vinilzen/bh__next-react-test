@@ -1,5 +1,14 @@
 import type { NFLPlayer, PaginatedResponse } from "@shared/types";
 import { useCallback, useEffect, useState, useTransition, useOptimistic } from "react";
+import {
+	useReactTable,
+	getCoreRowModel,
+	getSortedRowModel,
+	flexRender,
+	createColumnHelper,
+	type SortingState,
+	type ColumnDef,
+} from "@tanstack/react-table";
 
 // Shared styles
 const styles = {
@@ -7,6 +16,8 @@ const styles = {
 		padding: "0.75rem",
 		textAlign: "left" as const,
 		width: "25%",
+		cursor: "pointer",
+		userSelect: "none" as const,
 	},
 	tableCell: {
 		padding: "0.75rem",
@@ -18,6 +29,32 @@ const styles = {
 	}),
 };
 
+// Define table columns with TanStack Table
+const columnHelper = createColumnHelper<NFLPlayer>();
+
+const columns: ColumnDef<NFLPlayer, any>[] = [
+	columnHelper.accessor("first_name", {
+		header: "First Name",
+		cell: (info) => info.getValue(),
+	}),
+	columnHelper.accessor("last_name", {
+		header: "Last Name",
+		cell: (info) => info.getValue(),
+	}),
+	columnHelper.accessor("position", {
+		header: "Position",
+		cell: (info) => info.getValue(),
+	}),
+	columnHelper.accessor("team", {
+		header: "Team",
+		cell: (info) => info.getValue() || "N/A",
+	}),
+	columnHelper.accessor("status", {
+		header: "Status",
+		cell: (info) => info.getValue(),
+	}),
+];
+
 export default function Home() {
 	const [players, setPlayers] = useState<NFLPlayer[]>([]);
 	const [pagination, setPagination] = useState({
@@ -28,6 +65,9 @@ export default function Home() {
 	});
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
+	
+	// ✨ TanStack Table: Sorting state
+	const [sorting, setSorting] = useState<SortingState>([]);
 	
 	// ✨ NEW React 19: useTransition for non-blocking state updates
 	// Provides isPending state for better UX during pagination
@@ -62,6 +102,19 @@ export default function Home() {
 	useEffect(() => {
 		fetchPlayers(pagination.page, pagination.limit);
 	}, [pagination.page, pagination.limit, fetchPlayers]);
+
+	// ✨ TanStack Table: Initialize table instance
+	const table = useReactTable({
+		data: players,
+		columns,
+		state: {
+			sorting,
+		},
+		onSortingChange: setSorting,
+		getCoreRowModel: getCoreRowModel(),
+		getSortedRowModel: getSortedRowModel(),
+		manualPagination: true, // We handle pagination ourselves
+	});
 
 	// Enhanced with React 19 features
 	const handlePrevPage = () => {
@@ -142,27 +195,52 @@ export default function Home() {
 				}}
 			>
 				<thead>
-					<tr
-						style={{
-							backgroundColor: "#f5f5f5",
-							borderBottom: "2px solid #ddd",
-						}}
-					>
-						<th style={styles.tableHeader}>
-							First Name
-						</th>
-						<th style={styles.tableHeader}>Last Name</th>
-						<th style={styles.tableHeader}>Position</th>
-						<th style={styles.tableHeader}>Status</th>
-					</tr>
+					{table.getHeaderGroups().map((headerGroup) => (
+						<tr
+							key={headerGroup.id}
+							style={{
+								backgroundColor: "#f5f5f5",
+								borderBottom: "2px solid #ddd",
+							}}
+						>
+							{headerGroup.headers.map((header) => (
+								<th
+									key={header.id}
+									style={{
+										...styles.tableHeader,
+										position: "relative",
+									}}
+									onClick={header.column.getToggleSortingHandler()}
+								>
+									<div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+										{flexRender(
+											header.column.columnDef.header,
+											header.getContext()
+										)}
+										{/* Sorting indicator */}
+										{header.column.getIsSorted() ? (
+											<span style={{ fontSize: "0.8em" }}>
+												{header.column.getIsSorted() === "asc" ? " 🔼" : " 🔽"}
+											</span>
+										) : (
+											<span style={{ fontSize: "0.8em", opacity: 0.3 }}>
+												{" ⬍"}
+											</span>
+										)}
+									</div>
+								</th>
+							))}
+						</tr>
+					))}
 				</thead>
 				<tbody>
-					{players.map((player) => (
-						<tr key={player.id} style={{ borderBottom: "1px solid #eee" }}>
-							<td style={styles.tableCell}>{player.first_name}</td>
-							<td style={styles.tableCell}>{player.last_name}</td>
-							<td style={styles.tableCell}>{player.position}</td>
-							<td style={styles.tableCell}>{player.status}</td>
+					{table.getRowModel().rows.map((row) => (
+						<tr key={row.id} style={{ borderBottom: "1px solid #eee" }}>
+							{row.getVisibleCells().map((cell) => (
+								<td key={cell.id} style={styles.tableCell}>
+									{flexRender(cell.column.columnDef.cell, cell.getContext())}
+								</td>
+							))}
 						</tr>
 					))}
 				</tbody>

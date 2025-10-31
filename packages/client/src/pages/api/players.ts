@@ -50,6 +50,65 @@ export default async function handler(
 			console.log(`✨ [CACHE HIT] Returning cached data (age: ${cacheAge}s, expires in: ${timeRemaining}s)`);
 		}
 
+		// Parse filter params
+		const searchQuery = (req.query.q as string)?.toLowerCase() || "";
+		const positionFilter = (req.query.position as string) || "";
+		const teamFilter = (req.query.team as string)?.toLowerCase() || "";
+		const statusFilter = (req.query.status as string) || "";
+
+		// Parse sort params
+		const sortBy = (req.query.sort as string) || "";
+		const sortOrder = (req.query.order as string) || "asc";
+
+		// Apply filters
+		let filteredData = cache.data;
+
+		if (searchQuery) {
+			filteredData = filteredData.filter((player) =>
+				`${player.first_name} ${player.last_name}`.toLowerCase().includes(searchQuery)
+			);
+		}
+
+		if (positionFilter) {
+			filteredData = filteredData.filter((player) => player.position === positionFilter);
+		}
+
+		if (teamFilter) {
+			filteredData = filteredData.filter((player) =>
+				player.team?.toLowerCase().includes(teamFilter)
+			);
+		}
+
+		if (statusFilter) {
+			filteredData = filteredData.filter((player) => player.status === statusFilter);
+		}
+
+		// Apply sorting
+		if (sortBy) {
+			filteredData = [...filteredData].sort((a, b) => {
+				let aValue: any = (a as any)[sortBy];
+				let bValue: any = (b as any)[sortBy];
+
+				// Handle null/undefined values
+				if (aValue == null && bValue == null) return 0;
+				if (aValue == null) return sortOrder === "asc" ? 1 : -1;
+				if (bValue == null) return sortOrder === "asc" ? -1 : 1;
+
+				// Convert to lowercase for string comparison
+				if (typeof aValue === "string") aValue = aValue.toLowerCase();
+				if (typeof bValue === "string") bValue = bValue.toLowerCase();
+
+				// Compare values
+				if (aValue < bValue) {
+					return sortOrder === "asc" ? -1 : 1;
+				}
+				if (aValue > bValue) {
+					return sortOrder === "asc" ? 1 : -1;
+				}
+				return 0;
+			});
+		}
+
 		// Parse pagination params
 		const page = Math.max(1, parseInt(req.query.page as string) || 1);
 		const limit = Math.max(
@@ -57,13 +116,13 @@ export default async function handler(
 			Math.min(100, parseInt(req.query.limit as string) || 20),
 		);
 
-		const total = cache.data.length;
+		const total = filteredData.length;
 		const totalPages = Math.ceil(total / limit);
 		const startIndex = (page - 1) * limit;
 		const endIndex = startIndex + limit;
 
 		// Slice data for current page
-		const paginatedData = cache.data.slice(startIndex, endIndex);
+		const paginatedData = filteredData.slice(startIndex, endIndex);
 
 		console.log(`📦 [RESPONSE] Sending page ${page}/${totalPages} (${paginatedData.length} players, items ${startIndex + 1}-${Math.min(endIndex, total)})`);
 

@@ -20,14 +20,33 @@ import type { NFLPlayer, PaginatedResponse } from "@shared/types";
 
 const fetchSize = 50;
 
-// Fetch function that calls our API
+// Fetch function that calls our API with filters and search
 async function fetchPlayers(
 	pageParam: number,
 	sorting: SortingState,
+	search: string,
+	position: string,
+	team: string,
+	status: string,
 ): Promise<PaginatedResponse<NFLPlayer>> {
-	const response = await fetch(
-		`/api/players?page=${pageParam}&limit=${fetchSize}`,
-	);
+	const params = new URLSearchParams({
+		page: String(pageParam),
+		limit: String(fetchSize),
+	});
+
+	if (search) params.append("q", search);
+	if (position) params.append("position", position);
+	if (team) params.append("team", team);
+	if (status) params.append("status", status);
+
+	// Add sorting parameters
+	if (sorting.length > 0) {
+		const sortColumn = sorting[0];
+		params.append("sort", sortColumn.id);
+		params.append("order", sortColumn.desc ? "desc" : "asc");
+	}
+
+	const response = await fetch(`/api/players?${params.toString()}`);
 
 	if (!response.ok) {
 		throw new Error("Failed to fetch players");
@@ -39,6 +58,20 @@ async function fetchPlayers(
 function InfiniteScrollTable() {
 	const tableContainerRef = React.useRef<HTMLDivElement>(null);
 	const [sorting, setSorting] = React.useState<SortingState>([]);
+	const [search, setSearch] = React.useState("");
+	const [position, setPosition] = React.useState("");
+	const [team, setTeam] = React.useState("");
+	const [status, setStatus] = React.useState("");
+	const [debouncedSearch, setDebouncedSearch] = React.useState("");
+
+	// Debounce search input
+	React.useEffect(() => {
+		const timer = setTimeout(() => {
+			setDebouncedSearch(search);
+		}, 300);
+
+		return () => clearTimeout(timer);
+	}, [search]);
 
 	const columns = React.useMemo<ColumnDef<NFLPlayer>[]>(
 		() => [
@@ -76,12 +109,21 @@ function InfiniteScrollTable() {
 		[],
 	);
 
+	const queryClient = React.useRef(new QueryClient());
+
 	// Use react-query's useInfiniteQuery hook
 	const { data, fetchNextPage, isFetching, isLoading } =
 		useInfiniteQuery<PaginatedResponse<NFLPlayer>>({
-			queryKey: ["players", sorting],
+			queryKey: ["players", sorting, debouncedSearch, position, team, status],
 			queryFn: async ({ pageParam = 1 }) => {
-				const fetchedData = await fetchPlayers(pageParam as number, sorting);
+				const fetchedData = await fetchPlayers(
+					pageParam as number,
+					sorting,
+					debouncedSearch,
+					position,
+					team,
+					status,
+				);
 				return fetchedData;
 			},
 			initialPageParam: 1,
@@ -141,11 +183,12 @@ function InfiniteScrollTable() {
 		debugTable: false,
 	});
 
-	// Scroll to top of table when sorting changes
+	// Handle sorting change and reset pagination
 	const handleSortingChange: OnChangeFn<SortingState> = (updater) => {
 		setSorting(updater);
-		if (table.getRowModel().rows.length > 0) {
-			rowVirtualizer.scrollToIndex?.(0);
+		// Reset scroll to top
+		if (table.getRowModel().rows.length > 0 && tableContainerRef.current) {
+			tableContainerRef.current.scrollTop = 0;
 		}
 	};
 
@@ -159,7 +202,7 @@ function InfiniteScrollTable() {
 
 	const rowVirtualizer = useVirtualizer({
 		count: rows.length,
-		estimateSize: () => 50, // Estimate row height for accurate scrollbar dragging
+		estimateSize: () => 50,
 		getScrollElement: () => tableContainerRef.current,
 		measureElement:
 			typeof window !== "undefined" &&
@@ -185,6 +228,124 @@ function InfiniteScrollTable() {
 				</a>
 			</div>
 			<h1 style={{ marginBottom: "1rem" }}>NFL Players - Infinite Scroll</h1>
+
+			<div style={{ marginBottom: "1.5rem", padding: "1rem", backgroundColor: "#f8f9fa", borderRadius: "8px", border: "1px solid #dee2e6" }}>
+				<div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: "1rem", marginBottom: "1rem" }}>
+					<div>
+						<label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 500, fontSize: "14px" }}>
+							Search
+						</label>
+						<input
+							type="text"
+							placeholder="Search by name..."
+							value={search}
+							onChange={(e) => setSearch(e.target.value)}
+							style={{
+								width: "100%",
+								padding: "0.5rem",
+								border: "1px solid #dee2e6",
+								borderRadius: "4px",
+								fontSize: "14px",
+								boxSizing: "border-box",
+							}}
+						/>
+					</div>
+
+					<div>
+						<label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 500, fontSize: "14px" }}>
+							Position
+						</label>
+						<select
+							value={position}
+							onChange={(e) => setPosition(e.target.value)}
+							style={{
+								width: "100%",
+								padding: "0.5rem",
+								border: "1px solid #dee2e6",
+								borderRadius: "4px",
+								fontSize: "14px",
+								boxSizing: "border-box",
+							}}
+						>
+							<option value="">All Positions</option>
+							<option value="QB">QB</option>
+							<option value="RB">RB</option>
+							<option value="WR">WR</option>
+							<option value="TE">TE</option>
+							<option value="K">K</option>
+							<option value="DEF">DEF</option>
+							<option value="OL">OL</option>
+							<option value="DL">DL</option>
+							<option value="LB">LB</option>
+							<option value="DB">DB</option>
+						</select>
+					</div>
+
+					<div>
+						<label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 500, fontSize: "14px" }}>
+							Status
+						</label>
+						<select
+							value={status}
+							onChange={(e) => setStatus(e.target.value)}
+							style={{
+								width: "100%",
+								padding: "0.5rem",
+								border: "1px solid #dee2e6",
+								borderRadius: "4px",
+								fontSize: "14px",
+								boxSizing: "border-box",
+							}}
+						>
+							<option value="">All Statuses</option>
+							<option value="Active">Active</option>
+							<option value="Inactive">Inactive</option>
+						</select>
+					</div>
+
+					<div>
+						<label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 500, fontSize: "14px" }}>
+							Team
+						</label>
+						<input
+							type="text"
+							placeholder="Filter by team..."
+							value={team}
+							onChange={(e) => setTeam(e.target.value)}
+							style={{
+								width: "100%",
+								padding: "0.5rem",
+								border: "1px solid #dee2e6",
+								borderRadius: "4px",
+								fontSize: "14px",
+								boxSizing: "border-box",
+							}}
+						/>
+					</div>
+				</div>
+
+				{(search || position || status || team) && (
+					<button
+						onClick={() => {
+							setSearch("");
+							setPosition("");
+							setStatus("");
+							setTeam("");
+						}}
+						style={{
+							padding: "0.5rem 1rem",
+							backgroundColor: "#e7e7e7",
+							border: "1px solid #ccc",
+							borderRadius: "4px",
+							cursor: "pointer",
+							fontSize: "14px",
+						}}
+					>
+						Clear Filters
+					</button>
+				)}
+			</div>
+
 			<p style={{ marginBottom: "1rem", color: "#666" }}>
 				<strong>
 					{flatData.length} of {totalDBRowCount} rows loaded
@@ -323,14 +484,6 @@ function InfiniteScrollTable() {
 					<strong>Fetching More...</strong>
 				</div>
 			)}
-
-			<div style={{ marginTop: "1rem", fontSize: "14px", color: "#666" }}>
-				<p>
-					<strong>How it works:</strong> Scroll down to load more players
-					automatically. Uses TanStack Table + Query + Virtual for optimal
-					performance with large datasets.
-				</p>
-			</div>
 		</div>
 	);
 }
