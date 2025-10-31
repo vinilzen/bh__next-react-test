@@ -110,6 +110,16 @@ export default function Home() {
 		<div style={{ padding: "2rem", maxWidth: "1200px", margin: "0 auto"}}>
 			<h1>NFL Players</h1>
 
+			<div style={{ marginBottom: "1rem", padding: "1rem", backgroundColor: "#f0f7ff", borderRadius: "8px", border: "1px solid #b3d9ff" }}>
+				<p style={{ margin: 0 }}>
+					<strong>📋 View Options:</strong>{" "}
+					<a href="/infinite" style={{ color: "#0066cc", textDecoration: "underline" }}>
+						Try Infinite Scroll Version
+					</a>
+					{" "}- Load thousands of players with virtual scrolling
+				</p>
+			</div>
+
 			<div style={{ marginBottom: "1rem" }}>
 				<p>
 					Showing {players.length} players (Page {optimisticPage} of{" "}

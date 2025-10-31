@@ -11,6 +11,9 @@
   },
   "dependencies": {
     "@shared/types": "1.0.0",
+    "@tanstack/react-query": "^5.90.5",
+    "@tanstack/react-table": "^8.21.3",
+    "@tanstack/react-virtual": "^3.13.12",
     "next": "^16.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

@@ -1,6 +1,5 @@
-import type { NFLPlayer } from "@shared/types";
+import type { NFLPlayer, SleeperPlayer } from "@shared/types";
 import { getSleeperNFLPlayersUrl } from "../../config/api";
-import { SleeperPlayer } from "./players";
 
 export async function fetchAllPlayers(): Promise<NFLPlayer[]> {
 	console.log("🌐 [API] Fetching data from Sleeper API...");
@@ -21,6 +20,13 @@ export async function fetchAllPlayers(): Promise<NFLPlayer[]> {
 		last_name: player.last_name || "",
 		position: player.position || "",
 		status: player.status || "",
+		team: player.team || null,
+		number: player.number || null,
+		age: player.age || null,
+		height: player.height || null,
+		weight: player.weight || null,
+		college: player.college || null,
+		years_exp: player.years_exp || null,
 	}));
 
 	const duration = Date.now() - startTime;
