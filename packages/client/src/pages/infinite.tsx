@@ -28,6 +28,7 @@ async function fetchPlayers(
 	position: string,
 	team: string,
 	status: string,
+	showFavoritesOnly: boolean,
 ): Promise<PaginatedResponse<NFLPlayer>> {
 	const params = new URLSearchParams({
 		page: String(pageParam),
@@ -46,6 +47,8 @@ async function fetchPlayers(
 		params.append("order", sortColumn.desc ? "desc" : "asc");
 	}
 
+	if (showFavoritesOnly) params.append("favoriteOnly", "true");
+
 	const response = await fetch(`/api/players?${params.toString()}`);
 
 	if (!response.ok) {
@@ -63,6 +66,24 @@ function InfiniteScrollTable() {
 	const [team, setTeam] = React.useState("");
 	const [status, setStatus] = React.useState("");
 	const [debouncedSearch, setDebouncedSearch] = React.useState("");
+	const [showFavoritesOnly, setShowFavoritesOnly] = React.useState(false);
+	const [favorites, setFavorites] = React.useState<Set<string>>(new Set());
+
+	// Load favorites on mount
+	React.useEffect(() => {
+		const loadFavorites = async () => {
+			try {
+				const response = await fetch("/api/favorites");
+				if (response.ok) {
+					const data = await response.json();
+					setFavorites(new Set(data.favorites));
+				}
+			} catch (error) {
+				console.error("Failed to load favorites:", error);
+			}
+		};
+		loadFavorites();
+	}, []);
 
 	// Debounce search input
 	React.useEffect(() => {
@@ -72,6 +93,35 @@ function InfiniteScrollTable() {
 
 		return () => clearTimeout(timer);
 	}, [search]);
+
+	// Toggle favorite
+	const toggleFavorite = async (playerId: string) => {
+		try {
+			if (favorites.has(playerId)) {
+				const response = await fetch(`/api/favorites?id=${playerId}`, {
+					method: "DELETE",
+				});
+				if (response.ok) {
+					const newFavorites = new Set(favorites);
+					newFavorites.delete(playerId);
+					setFavorites(newFavorites);
+				}
+			} else {
+				const response = await fetch("/api/favorites", {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ playerId }),
+				});
+				if (response.ok) {
+					const newFavorites = new Set(favorites);
+					newFavorites.add(playerId);
+					setFavorites(newFavorites);
+				}
+			}
+		} catch (error) {
+			console.error("Failed to toggle favorite:", error);
+		}
+	};
 
 	const columns = React.useMemo<ColumnDef<NFLPlayer>[]>(
 		() => [
@@ -105,8 +155,35 @@ function InfiniteScrollTable() {
 				header: "Team",
 				size: 80,
 			},
+			{
+				id: "favorite",
+				accessorKey: "id",
+				header: "★",
+				size: 50,
+				cell: (info) => {
+					const playerId = info.getValue() as string;
+					const isFavorite = favorites.has(playerId);
+					return (
+						<button
+							onClick={(e) => {
+								e.preventDefault();
+								toggleFavorite(playerId);
+							}}
+							style={{
+								background: "none",
+								border: "none",
+								cursor: "pointer",
+								fontSize: "20px",
+								padding: 0,
+							}}
+						>
+							{isFavorite ? "★" : "☆"}
+						</button>
+					);
+				},
+			},
 		],
-		[],
+		[favorites],
 	);
 
 	const queryClient = React.useRef(new QueryClient());
@@ -114,7 +191,7 @@ function InfiniteScrollTable() {
 	// Use react-query's useInfiniteQuery hook
 	const { data, fetchNextPage, isFetching, isLoading } =
 		useInfiniteQuery<PaginatedResponse<NFLPlayer>>({
-			queryKey: ["players", sorting, debouncedSearch, position, team, status],
+			queryKey: ["players", sorting, debouncedSearch, position, team, status, showFavoritesOnly],
 			queryFn: async ({ pageParam = 1 }) => {
 				const fetchedData = await fetchPlayers(
 					pageParam as number,
@@ -123,6 +200,7 @@ function InfiniteScrollTable() {
 					position,
 					team,
 					status,
+					showFavoritesOnly,
 				);
 				return fetchedData;
 			},
@@ -344,6 +422,31 @@ function InfiniteScrollTable() {
 						Clear Filters
 					</button>
 				)}
+
+				<div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginTop: "1rem" }}>
+					<input
+						type="checkbox"
+						id="favoritesOnly"
+						checked={showFavoritesOnly}
+						onChange={(e) => setShowFavoritesOnly(e.target.checked)}
+						style={{
+							cursor: "pointer",
+							width: "18px",
+							height: "18px",
+						}}
+					/>
+					<label
+						htmlFor="favoritesOnly"
+						style={{
+							cursor: "pointer",
+							fontWeight: 500,
+							fontSize: "14px",
+							userSelect: "none",
+						}}
+					>
+						★ Show Favorites Only
+					</label>
+				</div>
 			</div>
 
 			<p style={{ marginBottom: "1rem", color: "#666" }}>

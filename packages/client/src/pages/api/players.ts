@@ -2,6 +2,9 @@ import type { NFLPlayer, PaginatedResponse } from "@shared/types";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { fetchAllPlayers } from "./fetchAllPlayers";
 
+// In-memory cache for favorites from the favorites endpoint
+let cachedFavorites = new Set<string>();
+
 // In-memory cache
 interface Cache {
 	data: NFLPlayer[];
@@ -19,6 +22,22 @@ export interface SleeperPlayer {
 	position?: string;
 	status?: string;
 	[key: string]: unknown;
+}
+
+// Function to get current favorites
+async function getFavorites(req: NextApiRequest): Promise<Set<string>> {
+	try {
+		const protocol = req.headers['x-forwarded-proto'] || 'http';
+		const host = req.headers['x-forwarded-host'] || req.headers.host;
+		const response = await fetch(`${protocol}://${host}/api/favorites`);
+		if (response.ok) {
+			const data = await response.json();
+			return new Set(data.favorites);
+		}
+	} catch (error) {
+		// Silently fail, return cached
+	}
+	return cachedFavorites;
 }
 
 export default async function handler(
@@ -55,6 +74,7 @@ export default async function handler(
 		const positionFilter = (req.query.position as string) || "";
 		const teamFilter = (req.query.team as string)?.toLowerCase() || "";
 		const statusFilter = (req.query.status as string) || "";
+		const favoriteOnly = req.query.favoriteOnly === "true";
 
 		// Parse sort params
 		const sortBy = (req.query.sort as string) || "";
@@ -81,6 +101,12 @@ export default async function handler(
 
 		if (statusFilter) {
 			filteredData = filteredData.filter((player) => player.status === statusFilter);
+		}
+
+		// Apply favorites filter
+		if (favoriteOnly) {
+			const favorites = await getFavorites(req);
+			filteredData = filteredData.filter((player) => favorites.has(player.id));
 		}
 
 		// Apply sorting
