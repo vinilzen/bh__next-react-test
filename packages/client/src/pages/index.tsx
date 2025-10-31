@@ -176,8 +176,12 @@ function InfiniteScrollTable() {
 								background: "none",
 								border: "none",
 								cursor: "pointer",
-								fontSize: "20px",
+								fontSize: "clamp(12px, 3vw, 16px)",
 								padding: 0,
+								lineHeight: 1,
+								display: "flex",
+								alignItems: "center",
+								justifyContent: "center",
 							}}
 						>
 							{isFavorite ? "★" : "☆"}
@@ -311,13 +315,20 @@ function InfiniteScrollTable() {
 	}
 
 	return (
-		<div style={{ padding: "2rem", maxWidth: "1400px", margin: "0 auto" }}>
-			<div style={{ marginBottom: "1rem" }}>
-				<a href="/" style={{ color: "#0066cc", textDecoration: "underline", fontSize: "14px" }}>
-					← Back to Paginated View
-				</a>
-			</div>
-			<h1 style={{ marginBottom: "1rem" }}>NFL Players - Infinite Scroll</h1>
+		<div
+			data-table-container
+			style={{
+				padding: "clamp(0.75rem, 5vw, 2rem)",
+				maxWidth: "1400px",
+				margin: "0 auto",
+				display: "flex",
+				flexDirection: "column",
+				height: "100vh",
+			}}
+		>
+			<h1 style={{ marginBottom: "clamp(0.75rem, 3vw, 1rem)" }}>
+				NFL Players - Infinite Scroll
+			</h1>
 
 			<PlayerFilters
 				search={search}
@@ -347,10 +358,13 @@ function InfiniteScrollTable() {
 				style={{
 					overflow: "auto",
 					position: "relative",
-					height: "600px",
+					flex: 1,
+					minHeight: 0,
 					border: "1px solid #ddd",
 					borderRadius: "8px",
 				}}
+				data-testid="player-table-container"
+				data-table-container
 			>
 				<table
 					style={{
@@ -380,7 +394,7 @@ function InfiniteScrollTable() {
 											style={{
 												display: "flex",
 												width: header.getSize(),
-												padding: "12px 8px",
+												padding: "clamp(12px, 2vw, 16px) clamp(8px, 1vw, 12px)",
 												fontWeight: 600,
 												textAlign: "left",
 												borderRight: "1px solid #dee2e6",
@@ -457,7 +471,7 @@ function InfiniteScrollTable() {
 												style={{
 													display: "flex",
 													width: cell.column.getSize(),
-													padding: "8px",
+													padding: "clamp(8px, 1vw, 12px) clamp(4px, 0.5vw, 6px)",
 													borderRight: "1px solid #dee2e6",
 													borderBottom: "1px solid #dee2e6",
 													overflow: "hidden",
