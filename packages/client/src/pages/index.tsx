@@ -17,6 +17,8 @@ import {
 } from "@tanstack/react-query";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { NFLPlayer, PaginatedResponse } from "@shared/types";
+import PlayerDetail from "../components/PlayerDetail/PlayerDetail";
+import PlayerFilters from "../components/PlayerFilters/PlayerFilters";
 
 const fetchSize = 50;
 
@@ -68,6 +70,7 @@ function InfiniteScrollTable() {
 	const [debouncedSearch, setDebouncedSearch] = React.useState("");
 	const [showFavoritesOnly, setShowFavoritesOnly] = React.useState(false);
 	const [favorites, setFavorites] = React.useState<Set<string>>(new Set());
+	const [selectedPlayer, setSelectedPlayer] = React.useState<NFLPlayer | null>(null);
 
 	// Load favorites on mount
 	React.useEffect(() => {
@@ -166,7 +169,7 @@ function InfiniteScrollTable() {
 					return (
 						<button
 							onClick={(e) => {
-								e.preventDefault();
+								e.stopPropagation();
 								toggleFavorite(playerId);
 							}}
 							style={{
@@ -290,6 +293,15 @@ function InfiniteScrollTable() {
 		overscan: 10,
 	});
 
+	const hasActiveFilters = !!(search || position || status || team);
+
+	const handleClearFilters = () => {
+		setSearch("");
+		setPosition("");
+		setStatus("");
+		setTeam("");
+	};
+
 	if (isLoading) {
 		return (
 			<div style={{ padding: "2rem", textAlign: "center" }}>
@@ -307,147 +319,20 @@ function InfiniteScrollTable() {
 			</div>
 			<h1 style={{ marginBottom: "1rem" }}>NFL Players - Infinite Scroll</h1>
 
-			<div style={{ marginBottom: "1.5rem", padding: "1rem", backgroundColor: "#f8f9fa", borderRadius: "8px", border: "1px solid #dee2e6" }}>
-				<div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: "1rem", marginBottom: "1rem" }}>
-					<div>
-						<label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 500, fontSize: "14px" }}>
-							Search
-						</label>
-						<input
-							type="text"
-							placeholder="Search by name..."
-							value={search}
-							onChange={(e) => setSearch(e.target.value)}
-							style={{
-								width: "100%",
-								padding: "0.5rem",
-								border: "1px solid #dee2e6",
-								borderRadius: "4px",
-								fontSize: "14px",
-								boxSizing: "border-box",
-							}}
-						/>
-					</div>
-
-					<div>
-						<label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 500, fontSize: "14px" }}>
-							Position
-						</label>
-						<select
-							value={position}
-							onChange={(e) => setPosition(e.target.value)}
-							style={{
-								width: "100%",
-								padding: "0.5rem",
-								border: "1px solid #dee2e6",
-								borderRadius: "4px",
-								fontSize: "14px",
-								boxSizing: "border-box",
-							}}
-						>
-							<option value="">All Positions</option>
-							<option value="QB">QB</option>
-							<option value="RB">RB</option>
-							<option value="WR">WR</option>
-							<option value="TE">TE</option>
-							<option value="K">K</option>
-							<option value="DEF">DEF</option>
-							<option value="OL">OL</option>
-							<option value="DL">DL</option>
-							<option value="LB">LB</option>
-							<option value="DB">DB</option>
-						</select>
-					</div>
-
-					<div>
-						<label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 500, fontSize: "14px" }}>
-							Status
-						</label>
-						<select
-							value={status}
-							onChange={(e) => setStatus(e.target.value)}
-							style={{
-								width: "100%",
-								padding: "0.5rem",
-								border: "1px solid #dee2e6",
-								borderRadius: "4px",
-								fontSize: "14px",
-								boxSizing: "border-box",
-							}}
-						>
-							<option value="">All Statuses</option>
-							<option value="Active">Active</option>
-							<option value="Inactive">Inactive</option>
-						</select>
-					</div>
-
-					<div>
-						<label style={{ display: "block", marginBottom: "0.5rem", fontWeight: 500, fontSize: "14px" }}>
-							Team
-						</label>
-						<input
-							type="text"
-							placeholder="Filter by team..."
-							value={team}
-							onChange={(e) => setTeam(e.target.value)}
-							style={{
-								width: "100%",
-								padding: "0.5rem",
-								border: "1px solid #dee2e6",
-								borderRadius: "4px",
-								fontSize: "14px",
-								boxSizing: "border-box",
-							}}
-						/>
-					</div>
-				</div>
-
-				{(search || position || status || team) && (
-					<button
-						onClick={() => {
-							setSearch("");
-							setPosition("");
-							setStatus("");
-							setTeam("");
-						}}
-						style={{
-							padding: "0.5rem 1rem",
-							backgroundColor: "#e7e7e7",
-							border: "1px solid #ccc",
-							borderRadius: "4px",
-							cursor: "pointer",
-							fontSize: "14px",
-						}}
-					>
-						Clear Filters
-					</button>
-				)}
-
-				<div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginTop: "1rem" }}>
-					<input
-						type="checkbox"
-						id="favoritesOnly"
-						checked={showFavoritesOnly}
-						onChange={(e) => setShowFavoritesOnly(e.target.checked)}
-						style={{
-							cursor: "pointer",
-							width: "18px",
-							height: "18px",
-						}}
-					/>
-					<label
-						htmlFor="favoritesOnly"
-						style={{
-							cursor: "pointer",
-							fontWeight: 500,
-							fontSize: "14px",
-							userSelect: "none",
-						}}
-					>
-						★ Show Favorites Only
-					</label>
-				</div>
-			</div>
+			<PlayerFilters
+				search={search}
+				position={position}
+				team={team}
+				status={status}
+				showFavoritesOnly={showFavoritesOnly}
+				onSearchChange={setSearch}
+				onPositionChange={setPosition}
+				onTeamChange={setTeam}
+				onStatusChange={setStatus}
+				onShowFavoritesOnlyChange={setShowFavoritesOnly}
+				onClearFilters={handleClearFilters}
+				hasActiveFilters={hasActiveFilters}
+			/>
 
 			<p style={{ marginBottom: "1rem", color: "#666" }}>
 				<strong>
@@ -544,6 +429,9 @@ function InfiniteScrollTable() {
 									data-index={virtualRow.index}
 									ref={(node) => rowVirtualizer.measureElement(node)}
 									key={row.id}
+									onClick={(e) => {
+										setSelectedPlayer(row.original)
+									}}
 									style={{
 										display: "flex",
 										position: "absolute",
@@ -551,6 +439,15 @@ function InfiniteScrollTable() {
 										width: "100%",
 										backgroundColor:
 											virtualRow.index % 2 === 0 ? "#ffffff" : "#f8f9fa",
+										cursor: "pointer",
+										transition: "background-color 0.2s",
+									}}
+									onMouseEnter={(e) => {
+										e.currentTarget.style.backgroundColor = "#e8f4f8";
+									}}
+									onMouseLeave={(e) => {
+										e.currentTarget.style.backgroundColor =
+											virtualRow.index % 2 === 0 ? "#ffffff" : "#f8f9fa";
 									}}
 								>
 									{row.getVisibleCells().map((cell) => {
@@ -586,6 +483,13 @@ function InfiniteScrollTable() {
 				<div style={{ padding: "1rem", textAlign: "center", color: "#666" }}>
 					<strong>Fetching More...</strong>
 				</div>
+			)}
+
+			{selectedPlayer && (
+				<PlayerDetail
+					player={selectedPlayer}
+					onClose={() => setSelectedPlayer(null)}
+				/>
 			)}
 		</div>
 	);

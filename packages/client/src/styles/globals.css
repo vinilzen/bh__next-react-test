@@ -69,3 +69,50 @@ h1 {
 .address p:last-child {
   margin-bottom: 0;
 }
+
+/* Responsive Media Queries */
+@media (max-width: 768px) {
+  .container {
+    padding: 1rem;
+  }
+
+  h1 {
+    margin-bottom: 1.5rem;
+    font-size: 1.5rem;
+  }
+
+  .people-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  /* Mobile-friendly table and filters */
+  table {
+    font-size: 13px;
+  }
+
+  input,
+  select,
+  button {
+    font-size: 16px;
+  }
+
+  input[type="checkbox"] {
+    font-size: inherit;
+  }
+}
+
+@media (max-width: 480px) {
+  .container {
+    padding: 0.75rem;
+  }
+
+  h1 {
+    font-size: 1.25rem;
+    margin-bottom: 1rem;
+  }
+
+  .person-card {
+    padding: 1rem;
+  }
+}
